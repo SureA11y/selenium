@@ -227,6 +227,11 @@ const results = await new A11yCoreBuilder({ driver }).failGate().reportOnly(['fa
 
 Rules named with `.withRules()` still run, and the rules a pack (`.withPacks()`) or a custom rule changes are kept. Use it only for such a gate: the criteria the left-out rules check read as not evaluated in `rulesResults`, and their `cantTell` findings are gone. It needs `@surea11y/core` 1.19 and `@surea11y/binding-base` 1.9 or later; with older ones, or a pack named only by string in `.options({ packs })`, the scan runs every rule.
 
+
+### What a scan leaves in the page
+
+To send `@surea11y/core`'s engine only once per document (with `@surea11y/binding-base` 1.9), a scanned page keeps it in a non-enumerable global, `__surea11yEngine`, and the cross-origin style sheets the binding fetched for it in `__surea11yStyleSheets`. They are left out of `Object.keys(window)` and `for...in`, so the page's own code doesn't see them, but a test that checks a page's globals by name will. A navigation starts a new document without them.
+
 ### Getting a live element handle, not just a selector string
 
 By default each occurrence carries a CSS selector + HTML snippet, not a live reference to the element. Opt in to a real Selenium `WebElement` with `.elementRef(true)`:
@@ -655,7 +660,7 @@ The binding passes rule IDs, tags and options through to the engine, so these sh
 This binding's builder API is deliberately identical to the [Playwright](https://github.com/SureA11y/playwright) and [Puppeteer](https://github.com/SureA11y/puppeteer) bindings' — same method names, same mutability contract, same result shapes — so switching between them (or running the same accessibility gate logic against all three) is a near drop-in swap: construct a Selenium `WebDriver` instead of a Puppeteer/Playwright `Page`, pass it as `{ driver }` instead of `{ page }`, and the builder chain is unchanged. That's enforced by shared code, not just convention: `A11yCoreBuilder` here extends `A11yCoreBuilderBase` from [`@surea11y/binding-base`](https://github.com/SureA11y/binding-base), the same base class every sibling binding depends on.
 
 The real implementation differences are internal, and all Selenium-specific:
-- **The injection call** uses `driver.executeScript(inPageScan, url, contextSelector, engineOptions, runOnly)`, where `inPageScan` is `runa11yCoreInPage` wrapped by `@surea11y/binding-base`'s `createInPageScan()` so an engine error's `code` survives the trip back (see "Errors"). Selenium's `executeScript` is variadic and, handed a function, stringifies it and runs it as `return (fn).apply(null, arguments)` — so the four positional args pass straight through, like Puppeteer's variadic `page.evaluate()` and unlike Playwright's single-arg wrapper trick. The synchronous `executeScript` (not `executeAsyncScript`) is correct, since `runa11yCoreInPage` is synchronous and returns its result directly. With `.withPacks()`, the packs' script runs the same way, in each frame, just before the scan.
+- **The injection call**: with `@surea11y/binding-base` 1.9, `driver.executeScript()` sends a document that already holds the engine only the scan's arguments, and gives the engine once to a document that doesn't, as an argument (WebDriver sends that faster than a function's source), as `@surea11y/core` 1.19's in-page build when it's installed. An engine error's `code` survives the trip back (see "Errors"). With binding-base 1.8 the engine travels with every scan, as `runa11yCoreInPage` wrapped by `createInPageScan()`. `executeScript` is variadic and, handed a function, runs it as `return (fn).apply(null, arguments)`; the synchronous form is right, since the scan returns its result directly. With `.withPacks()`, the packs' script runs in each frame before its scan, sent only to a document that hasn't run it (core 1.19).
 - **Frame handling** is a stateful `switchTo()` context walk rather than iterating a `page.frames()` array — see "Scanning every frame" above.
 - **Element refs** are context-bound `WebElement`s with a base64-string per-element screenshot rather than a file-writing one — see "Getting a live element handle" above.
 
