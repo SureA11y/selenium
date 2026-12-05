@@ -122,8 +122,9 @@ async function pageState(driver) {
 
 test('screenshots(): pictures each flagged element in every frame, says why for the rest, and leaves the page and the frame traversal as they were', async () => {
   const pages = await servePages();
-  const driver = await buildHiDpiDriver();
+  let driver;
   try {
+    driver = await buildHiDpiDriver();
     await driver.get(pages.url);
     await settle();
     await driver.executeScript(() => { window.scrollTo(0, 37); document.getElementById('scroller').scrollTop = 11; });
@@ -157,16 +158,17 @@ test('screenshots(): pictures each flagged element in every frame, says why for 
 
     assert.deepStrictEqual(await pageState(driver), before);
   } finally {
-    await driver.quit();
     pages.close();
+    if (driver) await driver.quit();
   }
 });
 
 test('screenshots({ dir }): one file per element, named after it, which formatFailures() points to; reportOnly() and elementRef() still apply', async () => {
   const pages = await servePages();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'surea11y-selenium-shots-'));
-  const driver = await buildDriver();
+  let driver;
   try {
+    driver = await buildDriver();
     await driver.get(pages.url);
     const run = () => new A11yCoreBuilder({ driver })
       .withRules(['img-alt-present', 'image-alt-not-filename'])
@@ -190,16 +192,17 @@ test('screenshots({ dir }): one file per element, named after it, which formatFa
     assert.strictEqual(again.checksResults[0].occurrences.find((o) => o.selector === '#top').screenshot.path, occurrence.screenshot.path);
     assert.deepStrictEqual(fs.readdirSync(dir).sort(), files);
   } finally {
-    await driver.quit();
     pages.close();
+    if (driver) await driver.quit();
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
 test('screenshots(): max caps the pictures a scan takes, frames included', async () => {
   const pages = await servePages();
-  const driver = await buildDriver();
+  let driver;
   try {
+    driver = await buildDriver();
     await driver.get(pages.url);
     await settle();
     const results = await new A11yCoreBuilder({ driver }).withRules('img-alt-present').screenshots({ max: 2 }).frames(true).analyze();
@@ -209,15 +212,16 @@ test('screenshots(): max caps the pictures a scan takes, frames included', async
     assert.strictEqual(shots.filter((s) => s.buffer).length, 2);
     assert.ok(shots.some((s) => s.skipped === 'max-reached'));
   } finally {
-    await driver.quit();
     pages.close();
+    if (driver) await driver.quit();
   }
 });
 
 test('screenshots(): a scan of a frame the driver was switched into says why it took no picture', async () => {
   const pages = await servePages();
-  const driver = await buildDriver();
+  let driver;
   try {
+    driver = await buildDriver();
     await driver.get(pages.url);
     await settle();
     await driver.switchTo().frame(driver.findElement({ css: '#first' }));
@@ -226,14 +230,15 @@ test('screenshots(): a scan of a frame the driver was switched into says why it 
     assert.strictEqual(shot.skipped, 'capture-failed');
     assert.match(shot.error, /frames\(true\)/);
   } finally {
-    await driver.quit();
     pages.close();
+    if (driver) await driver.quit();
   }
 });
 
 test('screenshots(): off unless asked; with selectors turned off, analyze() rejects before scanning', async () => {
-  const driver = await buildDriver();
+  let driver;
   try {
+    driver = await buildDriver();
     await driver.get(`data:text/html,<html><body><img src="${GIF}"></body></html>`);
     const plain = await new A11yCoreBuilder({ driver }).withRules('img-alt-present').analyze();
     assert.ok(!('screenshot' in plain.checksResults[0].occurrences[0]));
@@ -244,6 +249,6 @@ test('screenshots(): off unless asked; with selectors turned off, analyze() reje
     );
     assert.throws(() => new A11yCoreBuilder({ driver }).screenshots({ padding: -1 }), (e) => e.code === 'INVALID_ENGINE_OPTIONS');
   } finally {
-    await driver.quit();
+    if (driver) await driver.quit();
   }
 });
