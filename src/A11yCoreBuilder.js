@@ -26,10 +26,30 @@ const inheritFrameReading = bindingBase.inheritFrameReading || ((above, reading)
   inert: !!((above && above.inert) || (reading && reading.inert))
 }));
 
+// The engine sent once per document and kept there between scans
+// (binding-base 1.9 and later); with every scan otherwise.
+const engineDelivery =
+  typeof bindingBase.createEngineDelivery === 'function' ? bindingBase.createEngineDelivery(runa11yCoreInPage) : null;
+
 // core's runa11yCoreInPage, wrapped so an engine error comes back through
-// executeScript() with its `code` (see analyze()). Built once: the wrapper
-// is self-contained, so Selenium serializes it as it would the original.
-const inPageScan = createInPageScan(runa11yCoreInPage);
+// executeScript() with its `code` (see analyze()); built on first use, as it
+// takes the 5.6 MB engine source through new Function().
+let inPageScan = null;
+
+// One scan in the driver's current frame. The engine travels as an
+// argument, which WebDriver sends faster than a function's source.
+function scanInCurrentFrame(driver, pageUrl, contextSelector, engineOptions, runOnly) {
+  if (engineDelivery) {
+    return bindingBase.scanWithCachedEngine(
+      (fn, arg) => driver.executeScript(fn, arg),
+      engineDelivery,
+      { pageUrl, contextSelector, engineOptions, runOnly },
+      { sendEngineAs: 'data' }
+    );
+  }
+  if (!inPageScan) inPageScan = createInPageScan(runa11yCoreInPage);
+  return driver.executeScript(inPageScan, pageUrl, contextSelector, engineOptions, runOnly);
+}
 
 // The frame elements the frame traversal walks, and screenshots find again.
 const FRAME_SELECTOR = 'iframe, frame';
@@ -317,7 +337,7 @@ class A11yCoreBuilder extends A11yCoreBuilderBase {
           ? await this._styleSheetEngineOptions(null, frameOptions)
           : frameOptions;
       const result = rethrowEngineError(
-        await driver.executeScript(inPageScan, frameUrl, scanContext, scanOptions, runOnly)
+        await scanInCurrentFrame(driver, frameUrl, scanContext, scanOptions, runOnly)
       );
       this._warnScanGaps(result, '@surea11y/selenium');
       // Right after the frame's scan, before reportOnly(): nothing unless
