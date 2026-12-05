@@ -29,7 +29,19 @@ const inheritFrameReading = bindingBase.inheritFrameReading || ((above, reading)
 // The engine sent once per document and kept there between scans
 // (binding-base 1.9 and later); with every scan otherwise.
 const engineDelivery =
-  typeof bindingBase.createEngineDelivery === 'function' ? bindingBase.createEngineDelivery(runa11yCoreInPage) : null;
+  typeof bindingBase.createEngineDelivery === 'function'
+    ? bindingBase.createEngineDelivery(runa11yCoreInPage, { inPageEngine: loadInPageEngine() })
+    : null;
+
+// Core's build of the engine for drivers (core 1.19 and later): minified,
+// ASCII only, other locales on demand. null with an older core.
+function loadInPageEngine() {
+  try {
+    return require('@surea11y/core/in-page-engine').inPageEngine;
+  } catch (e) {
+    return null;
+  }
+}
 
 // core's runa11yCoreInPage, wrapped so an engine error comes back through
 // executeScript() with its `code` (see analyze()); built on first use, as it
