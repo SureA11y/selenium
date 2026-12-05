@@ -338,7 +338,13 @@ class A11yCoreBuilder extends A11yCoreBuilderBase {
       const frameUrl = (isTop && this._url) || (await this._safeCurrentFrameUrl());
       // withPacks()'s packs, sent only to a document that hasn't run them;
       // a string runs as a function body, so the script runs as written.
-      await this._registerPacks((fn, arg) => driver.executeScript(fn, arg), (script) => driver.executeScript(script));
+      if (typeof this._registerPacks === 'function') {
+        await this._registerPacks((fn, arg) => driver.executeScript(fn, arg), (script) => driver.executeScript(script));
+      } else {
+        // binding-base before 1.9: the script every time.
+        const packScript = this._packScript();
+        if (packScript) await driver.executeScript(packScript);
+      }
       // The text of the style sheets the frame can't read, fetched from Node
       // (binding-base 1.6.0 and core 1.14.0; nothing with older ones), in the frame
       // the driver is in.
