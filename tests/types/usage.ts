@@ -57,6 +57,7 @@ async function scan(): Promise<string[]> {
       .withCustomRules({ id: 'my-rule', runInPage: () => ({ outcome: 'pass', occurrences: [] }) })
       .withPacks(definePack({ name: '@acme/a11y-rules', version: '1.0.0', namespace: 'acme', core: '^1.11.1' }))
       .reportOnly(['fail', 'cantTell'])
+      .failGate()
       .elementRef(true)
       .screenshots({ dir: 'a11y-shots', outcomes: ['fail', 'cantTell'], padding: 8, highlight: true, max: 20 })
       .analyze();
