@@ -304,10 +304,6 @@ class A11yCoreBuilder extends A11yCoreBuilderBase {
   async analyze() {
     const { contextSelector, engineOptions, runOnly } = this._buildEngineArgs();
     const driver = this._driver;
-    // The script that registers withPacks()'s packs in a frame, which the
-    // scan names in engineOptions.packs; null without packs. executeScript()
-    // runs a string as a function body, so the script runs as written.
-    const packScript = this._packScript();
 
     // The core injection call. Selenium's driver.executeScript(script,
     // ...args) is variadic and, when handed a function, stringifies it and
@@ -340,7 +336,9 @@ class A11yCoreBuilder extends A11yCoreBuilderBase {
       // url() names the top page only; a frame is named by its own address.
       const isTop = !Array.isArray(path) || path.length === 0;
       const frameUrl = (isTop && this._url) || (await this._safeCurrentFrameUrl());
-      if (packScript) await driver.executeScript(packScript);
+      // withPacks()'s packs, sent only to a document that hasn't run them;
+      // a string runs as a function body, so the script runs as written.
+      await this._registerPacks((fn, arg) => driver.executeScript(fn, arg), (script) => driver.executeScript(script));
       // The text of the style sheets the frame can't read, fetched from Node
       // (binding-base 1.6.0 and core 1.14.0; nothing with older ones), in the frame
       // the driver is in.
