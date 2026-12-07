@@ -335,7 +335,9 @@ class A11yCoreBuilder extends A11yCoreBuilderBase {
     const runInCurrentFrame = async (scanContext, path, frameOptions = engineOptions) => {
       // url() names the top page only; a frame is named by its own address.
       const isTop = !Array.isArray(path) || path.length === 0;
-      const frameUrl = (isTop && this._url) || (await this._safeCurrentFrameUrl());
+      // Without one, core reads the frame's own address in the scan's call
+      // (document.location.href): no round trip of its own for it.
+      const frameUrl = (isTop && this._url) || null;
       // withPacks()'s packs, sent only to a document that hasn't run them;
       // a string runs as a function body, so the script runs as written.
       if (typeof this._registerPacks === 'function') {
