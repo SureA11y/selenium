@@ -145,14 +145,16 @@ assert.deepStrictEqual(getGatingFailures(results, gate), [], formatFailures(resu
 A bare length/equality assertion alone gets you a *working* gate, but the failure message is a raw, deeply-nested object diff — hundreds of lines for a handful of violations. `formatFailures(results)` turns that into a short, scannable block (one entry per occurrence, numbered, with rule ID/severity/location/hint) that you hand to your assertion library's own failure-message parameter, as above. Given a whole result, it then adds what the scan left out (see `getScanGaps()` above) and the core release that produced the result. Each occurrence is read by its own outcome, and the list follows the order a review takes: failures first, then the [questions](#findings-that-need-review-leans-and-how-to-check) that likely fail, those that likely pass, and those only a person can answer. A real failure then prints:
 
 ```
-AssertionError [ERR_ASSERTION]: 1) button-name-present (serious): This button has no accessible name.
+AssertionError [ERR_ASSERTION]: 1) button-name-present (critical): This button has no accessible name.
    at html > body > main > button
    Give the button visible text, or name it with aria-label, so screen reader users know what it does.
+   Severity critical: The button has no name, so a screen reader user can't tell what it does before pressing it, and speech input users can't call it by name.
 2) img-alt-present (serious): This <img> has no alt attribute.
    at html > body > main > img
    Add an alt attribute that says what the image shows, or alt="" if the image is purely decorative.
+   Severity serious: A screen reader user gets no text for what the image shows, so its content is lost to them unless nearby text says the same.
 
-Scanned with @surea11y/core 1.14.0.
+Scanned with @surea11y/core 1.20.0.
 ```
 
 and a scan whose `.include()` scope matched nothing prints, instead of "No accessibility violations found.":
@@ -160,7 +162,7 @@ and a scan whose `.include()` scope matched nothing prints, instead of "No acces
 ```
 Nothing was scanned: the scan scope matched no element ("#main-content").
 
-Scanned with @surea11y/core 1.14.0.
+Scanned with @surea11y/core 1.20.0.
 ```
 
 Before the version line, it also prints the result's notes (`getScanNotes()`, above), such as `The page was shown in forced colors (high contrast); contrast findings may differ with forced colors off.`
@@ -294,9 +296,10 @@ A `cantTell` is a question for a person: the engine couldn't prove the answer fr
 `formatFailures()` shows both: each question says beside its severity whether it likely fails, likely passes or needs review, then why, the caution, and with `{ howToCheck: true }` the steps:
 
 ```
-2) heading-order (minor, likely fails): This heading jumps from level 1 to level 3, skipping a level.
+1) heading-order (moderate, likely fails): This level-3 heading "Offers" follows the level-1 heading "Shop", skipping a level.
    at html > body > main > h3
    Go down one level at a time, so an <h2> is followed by an <h3> rather than an <h4>, and the outline of the page stays easy to follow.
+   Severity moderate: A screen reader user moving by headings may think a section is missing or misread how the sections nest, though the content can still be read.
    Why it likely fails: The heading skips a level after the one before it.
    How to check:
      1. Find the heading the report names and note its level and the previous heading's level (from the report or the Accessibility pane).
