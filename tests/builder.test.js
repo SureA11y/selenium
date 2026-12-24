@@ -1515,14 +1515,14 @@ function htmlPage(body, head = '') {
 test('A11yCoreBuilder: a question in the result says how to answer it, and formatFailures() lists it after the failures', async () => {
   const driver = await buildDriver();
   try {
-    await driver.get(htmlPage('<h3>Skipped</h3><img src="a.png">'));
-    const results = await new A11yCoreBuilder({ driver }).withRules(['heading-order', 'img-alt-present']).analyze();
-    const [question] = results.checksResults.find((r) => r.ruleId === 'heading-order').occurrences;
+    await driver.get(htmlPage('<h2>Heading</h2><img src="a.png">'));
+    const results = await new A11yCoreBuilder({ driver }).withRules(['heading-quality', 'img-alt-present']).analyze();
+    const [question] = results.checksResults.find((r) => r.ruleId === 'heading-quality').occurrences;
     assert.strictEqual(question.lean.toward, 'fail');
     assert.ok(question.howToCheck.steps.length, 'the steps the in-page engine leaves out are added');
     const text = formatFailures(results, { howToCheck: true });
     assert.match(text, /^1\) img-alt-present \(serious\): /);
-    assert.match(text, /\n2\) heading-order \(\w+, likely fails\): /);
+    assert.match(text, /\n2\) heading-quality \(\w+, likely fails\): /);
     assert.match(text, /\n {3}How to check:\n {5}1\. /);
   } finally {
     await driver.quit();

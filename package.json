@@ -1,6 +1,6 @@
 {
   "name": "@surea11y/selenium",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Accessibility (a11y, WCAG) checks for Selenium WebDriver tests: scan the live page with new A11yCoreBuilder({ driver }).analyze() and get only proven violations, with findings that need human review listed separately.",
   "keywords": [
     "accessibility",
@@ -57,7 +57,7 @@
     "@surea11y/core": "^1.20.0",
     "@types/selenium-webdriver": "^4.35.7",
     "selenium-webdriver": "^4.51.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "scripts": {
     "test": "node --test tests/*.test.js",
