@@ -6,23 +6,6 @@ const { By } = require('selenium-webdriver');
 const { A11yCoreBuilder, EngineError, formatFailures, getScanGaps } = require('../src/index.js');
 const { buildDriver, readProp, settle } = require('./driver.js');
 
-// How .frames(true) reads frames as core does needs binding-base's frames
-// helpers and a core that takes engineOptions.embeddedAriaHidden.
-const FRAME_POLICY = (() => {
-  if (typeof require('@surea11y/binding-base').readFrameElement !== 'function') {
-    return 'needs a binding-base with the frames helpers';
-  }
-  try {
-    require('@surea11y/core/testing').runa11yCoreOnHtml('<p>x</p>', {
-      engineOptions: { embeddedAriaHidden: true, strictOptions: true },
-      runOnly: ['img-alt-present']
-    });
-    return false;
-  } catch {
-    return 'needs a core that takes embeddedAriaHidden';
-  }
-})();
-
 // Shared across the customRules tests below -- reported outcome depends on
 // whether ctx.document has a .my-widget element. runInPage must be a
 // function-source STRING, not a live function -- engineOptions crosses an
@@ -672,7 +655,7 @@ test('A11yCoreBuilder: frames(true) scans a sub-frame and keeps its findings sep
 });
 
 
-test('A11yCoreBuilder: frames(true) reads frames as core does -- hidden, excluded, out-of-scope and empty ones left out, an aria-hidden one scanned as aria-hidden, one in a shadow root found, each under its own url', { skip: FRAME_POLICY }, async () => {
+test('A11yCoreBuilder: frames(true) reads frames as core does -- hidden, excluded, out-of-scope and empty ones left out, an aria-hidden one scanned as aria-hidden, one in a shadow root found, each under its own url', async () => {
   const driver = await buildDriver();
   try {
     const inner = (body) => encodeURIComponent(`<html><body>${body}</body></html>`).replace(/'/g, '%27');
@@ -979,7 +962,7 @@ test('A11yCoreBuilder: withRules()/withTags()/disableRules()/disableTags() rejec
   }
 });
 
-test('A11yCoreBuilder: include() combined with frames(true) scopes the top frame and which of its frames are scanned; each scanned whole', { skip: FRAME_POLICY }, async () => {
+test('A11yCoreBuilder: include() combined with frames(true) scopes the top frame and which of its frames are scanned; each scanned whole', async () => {
   const driver = await buildDriver();
   try {
     await driver.get(
@@ -1731,24 +1714,6 @@ test('A11yCoreBuilder.conditions(): without the DevTools protocol, a width resiz
 });
 
 
-// How .frames(true) reads inert, modal-covered and slotted frames as core
-// does needs binding-base's inheritFrameReading and a core that takes
-// engineOptions.embeddedInert.
-const FRAME_INERT = (() => {
-  if (typeof require('@surea11y/binding-base').inheritFrameReading !== 'function') {
-    return 'needs a binding-base that reads inert frames';
-  }
-  try {
-    require('@surea11y/core/testing').runa11yCoreOnHtml('<p>x</p>', {
-      engineOptions: { embeddedInert: true, strictOptions: true },
-      runOnly: ['img-alt-present']
-    });
-    return false;
-  } catch {
-    return 'needs a core that takes embeddedInert';
-  }
-})();
-
 // A frame under inert, one slotted into a component whose slot is under
 // aria-hidden, one an open modal dialog covers, and one in the dialog.
 const INERT_FRAMES_PAGE = (() => {
@@ -1778,7 +1743,7 @@ function assertInertFramesRead(results) {
   assert.strictEqual(img('covered').outcome, 'fail', 'with the dialog closed, the frame is the page people reach');
 }
 
-test('A11yCoreBuilder: frames(true) leaves out a frame behind an open modal dialog, and scans one under inert, or slotted under aria-hidden, as such', { skip: FRAME_INERT }, async () => {
+test('A11yCoreBuilder: frames(true) leaves out a frame behind an open modal dialog, and scans one under inert, or slotted under aria-hidden, as such', async () => {
   const driver = await buildDriver();
   try {
     await driver.get('data:text/html,' + encodeURIComponent(INERT_FRAMES_PAGE));
